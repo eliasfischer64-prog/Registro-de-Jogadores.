@@ -9,33 +9,26 @@
 .wrap{max-width:760px;margin:auto;padding:22px 16px 40px}.brand{display:flex;align-items:center;gap:12px;margin:10px 0 24px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#4e56a8);display:grid;place-items:center;font-size:24px}.brand h1{font-size:23px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .card{background:rgba(23,29,51,.94);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 12px 36px #0003}
 h2{font-size:19px;margin:0 0 8px}p{color:var(--muted);line-height:1.5}.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;color:var(--muted)}input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0e1427;color:var(--text);padding:13px 14px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--accent)}button{border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui;cursor:pointer;background:var(--accent);color:white}button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#482334;color:#ffdce2;border:1px solid #814054}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap}.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}.status{padding:11px 13px;border-radius:12px;background:#10182c;border:1px solid var(--line);color:var(--muted);font-size:13px;margin:12px 0}.status.error{color:#ffd0d8;border-color:#854455}.status.good{color:#baf8e8;border-color:#347a6d}
-.chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.code{font:700 18px ui-monospace,monospace;letter-spacing:1px;color:#c8c2ff}.messages{height:min(52vh,480px);overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:10px}.msg{max-width:84%;padding:10px 13px;border-radius:15px;background:#252e49;align-self:flex-start;overflow-wrap:anywhere}.msg.mine{background:#5149a0;align-self:flex-end}.msg .who{font-size:11px;color:#d5d2ff;margin-bottom:4px}.msg .when{font-size:10px;color:#c1c9e0;margin-top:5px;text-align:right}.send{display:flex;gap:8px}.send input{flex:1}.notice{font-size:12px;color:var(--muted);margin-top:12px}.footer{text-align:center;color:#7e89a9;font-size:12px;padding:14px}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.code{font:700 18px ui-monospace,monospace;letter-spacing:1px;color:#c8c2ff}.messages{height:min(52vh,480px);overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:10px}.msg{max-width:84%;padding:11px 14px;border-radius:17px 17px 17px 5px;background:#252e49;align-self:flex-start;overflow-wrap:anywhere;box-shadow:0 3px 10px #0002}.msg.mine{background:#5149a0;align-self:flex-end;border-radius:17px 17px 5px 17px}.msg .who{font-size:11px;color:#d5d2ff;margin-bottom:5px;font-weight:700}.msg .when{font-size:10px;color:#c1c9e0;margin-top:6px;text-align:right}.msg .who{font-size:11px;color:#d5d2ff;margin-bottom:4px}.msg .when{font-size:10px;color:#c1c9e0;margin-top:5px;text-align:right}.send{display:flex;gap:8px}.send input{flex:1}.notice{font-size:12px;color:var(--muted);margin-top:12px}.footer{text-align:center;color:#7e89a9;font-size:12px;padding:14px}
 @media(max-width:520px){.card{padding:16px}.chat-head{align-items:flex-start;flex-direction:column}.send button{padding:10px}}
 </style>
 </head>
 <body><main class="wrap">
-<header class="brand"><div class="logo">◌</div><div><h1>Chat Anônimo</h1><p>Converse em particular, com um apelido.</p></div></header>
+<header class="brand"><div class="logo">◌</div><div><h1>Chat Anônimo</h1><p>Converse em uma sala pública, usando um apelido.</p></div></header>
 <section id="setup" class="card">
-<h2>Entre como visitante</h2><p>Não é necessário informar e-mail. Escolha um apelido que não revele seus dados pessoais.</p>
+<h2>Entre como visitante</h2><p>Não é necessário informar e-mail. Escolha um apelido que não revele seus dados pessoais. Ao entrar, suas mensagens poderão ser lidas por todos na sala.</p>
 <div class="field"><label for="nickname">Seu apelido</label><input id="nickname" maxlength="20" placeholder="Ex.: LuaAzul"></div>
 <div class="actions"><button id="enterBtn">Entrar</button></div>
 <div id="setupStatus" class="status">Conecte o projeto Supabase para ativar as conversas.</div>
 </section>
-<section id="lobby" class="card hidden">
-<h2>Olá, <span id="helloName"></span></h2><p>Crie uma conversa privada e compartilhe o código somente com a pessoa que deseja convidar.</p>
-<div class="actions"><button id="createBtn">Criar conversa privada</button></div>
-<div class="field"><label for="inviteCode">Já tem um código de convite?</label><input id="inviteCode" maxlength="36" placeholder="Cole o código recebido"></div>
-<button id="joinBtn" class="secondary">Entrar com código</button>
-<div id="lobbyStatus" class="status"></div>
-</section>
 <section id="room" class="card hidden">
-<div class="chat-head"><div><h2>Conversa privada</h2><div class="small">Compartilhe este código apenas com a pessoa convidada.</div><div id="roomCode" class="code"></div></div>
-<div class="actions"><button id="copyBtn" class="secondary">Copiar convite</button><button id="leaveBtn" class="secondary">Sair</button></div></div>
+<div class="chat-head"><div><h2>Sala pública</h2><div class="small">Todas as pessoas na sala podem ler as mensagens.</div></div>
+<div class="actions"><button id="leaveBtn" class="secondary">Sair</button></div></div>
 <div id="roomStatus" class="status good">Conectado à conversa.</div>
 <div id="messages" class="messages" aria-live="polite"></div>
 <div class="send"><input id="messageInput" maxlength="1000" placeholder="Escreva uma mensagem..." autocomplete="off"><button id="sendBtn">Enviar</button></div>
-<div class="notice">Não compartilhe endereço, telefone, escola, senhas ou imagens pessoais. Você pode denunciar ou bloquear a outra pessoa.</div>
-<div class="actions" style="margin-top:12px"><button id="reportBtn" class="danger">Denunciar conversa</button><button id="blockBtn" class="danger">Bloquear participante</button></div>
+<div class="notice">Sala pública: não publique telefone, endereço, escola, senhas, fotos pessoais ou outras informações que identifiquem você. Use respeito e denuncie mensagens inadequadas.</div>
+<div class="actions" style="margin-top:12px"><button id="reportBtn" class="danger">Denunciar sala</button></div>
 </section>
 <div class="footer">Chat Anônimo • Use com respeito. Não compartilhe informações pessoais.</div>
 </main>
@@ -48,12 +41,12 @@ const SUPABASE_KEY = 'sb_publishable_uz_ApQgHnxPx7zIIgrwKnw_pmq-Po2w';
 
 const $ = (id) => document.getElementById(id);
 const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('COLE_AQUI') && !SUPABASE_KEY.includes('COLE_AQUI');
-let supabase = null, user = null, nickname = '', currentRoom = null, inviteCode = '', realtime = null, lastSend = 0;
+let supabase = null, user = null, nickname = '', currentRoom = null, realtime = null, lastSend = 0;
 const show = (id) => $(id).classList.remove('hidden');
 const hide = (id) => $(id).classList.add('hidden');
 function status(id, msg, type=''){ $(id).textContent=msg; $(id).className='status '+type; }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function setView(view){['setup','lobby','room'].forEach(x=>hide(x));show(view);}
+function setView(view){['setup','room'].forEach(x=>hide(x));show(view);}
 function localTime(value){return new Date(value).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function addMessage(m){
  const box=$('messages'); if(box.querySelector(`[data-id="${m.id}"]`)) return;
@@ -64,9 +57,11 @@ function addMessage(m){
 async function init(){
  if(!configured){status('setupStatus','Projeto ainda não configurado. Preencha a URL e a chave pública do Supabase no arquivo index.html.','error');return;}
  supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
- const {data,error}=await supabase.auth.signInAnonymously();
- if(error){status('setupStatus','Não foi possível iniciar a sessão anônima. Verifique se o acesso anônimo está ativado no Supabase.','error');return;}
- user=data.user;
+ let {data,error}=await supabase.auth.getSession();
+ if(error){status('setupStatus','Não foi possível verificar a sessão. Atualize a página e tente novamente.','error');return;}
+ user=data.session?.user || null;
+ if(!user){ const auth=await supabase.auth.signInAnonymously(); error=auth.error; user=auth.data?.user || null; }
+ if(error || !user){status('setupStatus','Não foi possível iniciar a sessão anônima. Verifique se o acesso anônimo está ativado no Supabase.','error');return;}
  $('enterBtn').disabled=false;status('setupStatus','Conexão pronta. Escolha um apelido para continuar.','good');
 }
 $('enterBtn').disabled=true;
@@ -74,24 +69,15 @@ $('enterBtn').addEventListener('click',async()=>{
  if(!supabase||!user)return;
  nickname=$('nickname').value.trim();
  if(nickname.length<2){status('setupStatus','Digite um apelido com pelo menos 2 caracteres.','error');return;}
- $('helloName').textContent=nickname;setView('lobby');status('lobbyStatus','Você entrou como visitante anônimo.','good');
-});
-$('createBtn').addEventListener('click',async()=>{
- $('createBtn').disabled=true;
- const {data,error}=await supabase.rpc('create_private_room',{p_nickname:nickname});
- $('createBtn').disabled=false;
- if(error){status('lobbyStatus','Erro ao criar conversa: '+error.message,'error');return;}
- inviteCode=data.invite_code;currentRoom=data.room_id;await openRoom();
-});
-$('joinBtn').addEventListener('click',async()=>{
- const code=$('inviteCode').value.trim();
- if(!code){status('lobbyStatus','Digite o código de convite.','error');return;}
- const {data,error}=await supabase.rpc('join_private_room',{p_invite_code:code,p_nickname:nickname});
- if(error){status('lobbyStatus','Código inválido ou conversa indisponível.','error');return;}
- currentRoom=data;inviteCode=code;await openRoom();
+ $('enterBtn').disabled=true;
+ status('setupStatus','Entrando na sala pública...');
+ const {data,error}=await supabase.rpc('enter_public_chat',{p_nickname:nickname});
+ $('enterBtn').disabled=false;
+ if(error){status('setupStatus','Não foi possível entrar na sala: '+error.message,'error');return;}
+ currentRoom=data; await openRoom();
 });
 async function openRoom(){
- setView('room');$('roomCode').textContent=inviteCode;
+ setView('room');
  const {data,error}=await supabase.from('chat_messages').select('*').eq('room_id',currentRoom).order('created_at',{ascending:true}).limit(100);
  if(error){status('roomStatus','Não foi possível carregar as mensagens.','error');return;}
  $('messages').innerHTML='';data.forEach(addMessage);
@@ -109,27 +95,15 @@ async function sendMessage(){
  if(error){status('roomStatus','Mensagem não enviada. '+error.message,'error');return;}
  $('messageInput').value='';status('roomStatus','Mensagem enviada.','good');
 }
-$('copyBtn').addEventListener('click',async()=>{
- await navigator.clipboard.writeText(inviteCode);
- $('copyBtn').textContent='Código copiado!';
- setTimeout(()=>$('copyBtn').textContent='Copiar convite',1600);
-});
 $('leaveBtn').addEventListener('click',async()=>{
  if(realtime)await supabase.removeChannel(realtime);
- currentRoom=null;inviteCode='';setView('lobby');
+ currentRoom=null;nickname='';$('nickname').value='';setView('setup');status('setupStatus','Você saiu da sala. Digite um apelido para entrar novamente.');
 });
 $('reportBtn').addEventListener('click',async()=>{
  const reason=prompt('Conte brevemente por que deseja denunciar (não inclua dados pessoais):');
  if(!reason)return;
  const {error}=await supabase.from('chat_reports').insert({room_id:currentRoom,reporter_id:user.id,details:reason.slice(0,500)});
- status('roomStatus',error?'Não foi possível registrar a denúncia.':'Denúncia registrada. Obrigado por ajudar a manter o ambiente seguro.',error?'error':'good');
-});
-$('blockBtn').addEventListener('click',async()=>{
- const {data,error}=await supabase.from('chat_room_members').select('user_id').eq('room_id',currentRoom).neq('user_id',user.id);
- if(error||!data?.length){status('roomStatus','Não foi possível identificar o outro participante.','error');return;}
- if(!confirm('Bloquear o outro participante? Isso impede novas mensagens entre vocês nesta conversa.'))return;
- const {error:be}=await supabase.from('chat_blocks').insert({blocker_id:user.id,blocked_user_id:data[0].user_id});
- status('roomStatus',be?'Não foi possível bloquear.':'Participante bloqueado.',be?'error':'good');
+ status('roomStatus',error?'Não foi possível registrar a denúncia.':'Denúncia registrada. Obrigado por ajudar a manter a sala respeitosa.',error?'error':'good');
 });
 init();
 </script>
