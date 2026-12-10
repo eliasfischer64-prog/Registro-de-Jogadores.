@@ -51,8 +51,11 @@ function localTime(value){return new Date(value).toLocaleTimeString('pt-BR',{hou
 function addMessage(m){
  const box=$('messages'); if(box.querySelector(`[data-id="${m.id}"]`)) return;
  const el=document.createElement('div'); el.className='msg'+(m.user_id===user.id?' mine':'');el.dataset.id=m.id;
+ el.dataset.createdAt=new Date(m.created_at).getTime();
  el.innerHTML=`<div class="who">${escapeHTML(m.nickname)}</div><div>${escapeHTML(m.body)}</div><div class="when">${localTime(m.created_at)}</div>`;
- box.appendChild(el);box.scrollTop=box.scrollHeight;
+ const next=[...box.children].find(node=>Number(node.dataset.createdAt)>Number(el.dataset.createdAt));
+ if(next) box.insertBefore(el,next); else box.appendChild(el);
+ box.scrollTop=box.scrollHeight;
 }
 async function init(){
  if(!configured){status('setupStatus','Projeto ainda não configurado. Preencha a URL e a chave pública do Supabase no arquivo index.html.','error');return;}
@@ -78,11 +81,15 @@ $('enterBtn').addEventListener('click',async()=>{
 });
 async function openRoom(){
  setView('room');
- const {data,error}=await supabase.from('chat_messages').select('*').eq('room_id',currentRoom).order('created_at',{ascending:true}).limit(100);
- if(error){status('roomStatus','Não foi possível carregar as mensagens.','error');return;}
- $('messages').innerHTML='';data.forEach(addMessage);
+ $('messages').innerHTML='';
  if(realtime) await supabase.removeChannel(realtime);
- realtime=supabase.channel('chat-room-'+currentRoom).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'room_id=eq.'+currentRoom},payload=>addMessage(payload.new)).subscribe();
+ realtime=supabase.channel('chat-room-'+currentRoom)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'room_id=eq.'+currentRoom},payload=>addMessage(payload.new))
+  .subscribe();
+ const {data,error}=await supabase.from('chat_messages').select('*').eq('room_id',currentRoom).order('created_at',{ascending:true}).limit(200);
+ if(error){status('roomStatus','Não foi possível carregar as mensagens. Verifique as permissões de leitura.','error');return;}
+ data.forEach(addMessage);
+ status('roomStatus','Mensagens enviadas e recebidas ficam visíveis nesta conversa.','good');
 }
 $('sendBtn').addEventListener('click',sendMessage);
 $('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
@@ -90,10 +97,13 @@ async function sendMessage(){
  const body=$('messageInput').value.trim();if(!body||!currentRoom)return;
  if(Date.now()-lastSend<1800){status('roomStatus','Aguarde um instante antes de enviar outra mensagem.','error');return;}
  lastSend=Date.now();$('sendBtn').disabled=true;
- const {error}=await supabase.from('chat_messages').insert({room_id:currentRoom,user_id:user.id,nickname,body});
+ const {data,error}=await supabase.from('chat_messages')
+  .insert({room_id:currentRoom,user_id:user.id,nickname,body})
+  .select('*').single();
  $('sendBtn').disabled=false;
  if(error){status('roomStatus','Mensagem não enviada. '+error.message,'error');return;}
- $('messageInput').value='';status('roomStatus','Mensagem enviada.','good');
+ addMessage(data);
+ $('messageInput').value='';status('roomStatus','Mensagem enviada e exibida na conversa.','good');
 }
 $('leaveBtn').addEventListener('click',async()=>{
  if(realtime)await supabase.removeChannel(realtime);
