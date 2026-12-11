@@ -165,7 +165,7 @@ checkForm.addEventListener('submit',async e=>{
  peladaAccess.hidden=true;checkStatus.textContent='';
  if(first.length<2||last.length<2||!birth){checkStatus.textContent='Confira nome, sobrenome e data de nascimento.';return;}
  checkBtn.disabled=true;checkBtn.textContent='CONSULTANDO...';
- try{const result=await callFunction({action:'check_status',first_name:first,last_name:last,birth_date:birth});checkStatus.textContent=result.message;if(result.status==='approved'){peladaAccess.hidden=false;}}
+ try{const result=await callFunction({action:'check_status',first_name:first,last_name:last,birth_date:birth});if(result.status==='approved'){checkStatus.textContent='Cadastro aprovado! Acesse a lista da pelada pelo botão abaixo.';peladaAccess.hidden=false;}else if(result.status==='pending'||result.status==='rejected'){checkStatus.textContent='';peladaAccess.hidden=true;}else{checkStatus.textContent=result.message||'';}}
  catch(e){checkStatus.textContent=e.message||'Não foi possível consultar a aprovação.';}
  finally{checkBtn.disabled=false;checkBtn.textContent='CONSULTAR APROVAÇÃO';}
 });
