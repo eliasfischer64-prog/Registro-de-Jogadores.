@@ -96,8 +96,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 <button class="primary" id="loginBtn" type="button">ENTRAR COMO ADM</button>
 </div>
 <div id="adminPanel" hidden>
-<div class="list-head"><h2>Todos os cadastros</h2><span class="count" id="pendingCount">0 registros</span></div>
+<div class="list-head"><h2>Cadastros em análise e aprovados</h2><span class="count" id="pendingCount">0 registros</span></div>
 <ul class="pending" id="pendingList"><li class="empty">Entre para carregar.</li></ul>
+<div class="list-head" style="margin-top:24px"><h2>Jogadores reprovados</h2><span class="count" id="rejectedCount">0 reprovados</span></div>
+<ul class="pending" id="rejectedList"><li class="empty">Entre para carregar.</li></ul>
 <button class="secondary primary" id="logoutBtn" type="button" style="margin-top:12px">SAIR DO PAINEL ADM</button>
 </div>
 <p class="status" id="adminStatus" role="status" aria-live="polite"></p>
@@ -112,7 +114,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const form=document.querySelector('#playerForm'),firstName=document.querySelector('#firstName'),lastName=document.querySelector('#lastName'),birthDate=document.querySelector('#birthDate');
 const submitBtn=document.querySelector('#submitBtn'),statusEl=document.querySelector('#status'),listEl=document.querySelector('#playersList'),countEl=document.querySelector('#count');
 const checkForm=document.querySelector('#checkForm'),checkFirst=document.querySelector('#checkFirst'),checkLast=document.querySelector('#checkLast'),checkBirthDate=document.querySelector('#checkBirthDate'),checkBtn=document.querySelector('#checkBtn'),checkStatus=document.querySelector('#checkStatus'),peladaAccess=document.querySelector('#peladaAccess');
-const adminFirstName=document.querySelector('#adminFirstName'),adminLastName=document.querySelector('#adminLastName'),adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount');
+const adminFirstName=document.querySelector('#adminFirstName'),adminLastName=document.querySelector('#adminLastName'),adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount'),rejectedList=document.querySelector('#rejectedList'),rejectedCount=document.querySelector('#rejectedCount');
 let adminToken=sessionStorage.getItem('registro_admin_token')||'';
 const clean=v=>v.trim().replace(/\s+/g,' ');
 const normalizeName=v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/\\s+/g,' ');
@@ -133,25 +135,35 @@ async function loadPending(){
  if(!adminToken)return;
  try{
  const result=await callFunction({action:'all_records',token:adminToken});
- pendingList.replaceChildren();
- const total=result.players.length,pending=result.players.filter(p=>p.status==='pending').length,approved=result.players.filter(p=>p.status==='approved').length,rejected=result.players.filter(p=>p.status==='rejected').length;
- pendingCount.textContent=total+' registros · '+pending+' pendentes · '+approved+' aprovados · '+rejected+' recusados';
- if(!total){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum cadastro registrado.';pendingList.append(li);return;}
- for(const p of result.players){
+ pendingList.replaceChildren();rejectedList.replaceChildren();
+ const active=result.players.filter(p=>p.status!=='rejected');
+ const rejected=result.players.filter(p=>p.status==='rejected');
+ const pending=result.players.filter(p=>p.status==='pending').length,approved=result.players.filter(p=>p.status==='approved').length;
+ pendingCount.textContent=active.length+' registros · '+pending+' pendentes · '+approved+' aprovados';
+ rejectedCount.textContent=rejected.length+' reprovados';
+ if(!active.length){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum cadastro pendente ou aprovado.';pendingList.append(li);}
+ for(const p of active){
   const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),status=document.createElement('small'),actions=document.createElement('div');
   const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);
   date.textContent=new Date(p.created_at).toLocaleString('pt-BR');
-  status.textContent=p.status==='pending'?'PENDENTE':p.status==='approved'?'APROVADO':'RECUSADO';
-  status.style.fontWeight='800';
-  status.style.color=p.status==='approved'?'#5fe0a0':p.status==='rejected'?'#ff8b98':'#f4d58a';
+  status.textContent=p.status==='approved'?'APROVADO':'PENDENTE';
+  status.style.fontWeight='800';status.style.color=p.status==='approved'?'#5fe0a0':'#f4d58a';
   info.append(name,date,status);actions.className='actions';
   if(p.status==='pending'){
-   for(const choice of [{label:'Aprovar',value:'approved',cls:'approve'},{label:'Recusar',value:'rejected',cls:'reject'}]){
+   for(const choice of [{label:'Aprovar',value:'approved',cls:'approve'},{label:'Reprovar',value:'rejected',cls:'reject'}]){
     const button=document.createElement('button');button.type='button';button.textContent=choice.label;button.className=choice.cls;
     button.addEventListener('click',()=>decide(p.id,choice.value,button));actions.append(button);
    }
   }
   li.append(info,actions);pendingList.append(li);
+ }
+ if(!rejected.length){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum jogador reprovado.';rejectedList.append(li);}
+ for(const p of rejected){
+  const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),status=document.createElement('small');
+  const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);
+  date.textContent=new Date(p.created_at).toLocaleString('pt-BR');
+  status.textContent='REPROVADO';status.style.fontWeight='800';status.style.color='#ff8b98';
+  info.append(name,date,status);li.append(info);rejectedList.append(li);
  }
  }catch(e){adminStatus.textContent=e.message||'Falha ao carregar os cadastros.';adminToken='';sessionStorage.removeItem('registro_admin_token');showAdmin();}
 }
