@@ -68,17 +68,15 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 <form id="playerForm">
 <div class="field"><label for="firstName">Nome</label><input id="firstName" type="text" minlength="2" maxlength="40" autocomplete="given-name" placeholder="Digite seu nome" required></div>
 <div class="field"><label for="lastName">Sobrenome</label><input id="lastName" type="text" minlength="2" maxlength="60" autocomplete="family-name" placeholder="Digite seu sobrenome" required></div>
-<div class="field"><label for="birthDate">Data de nascimento</label><input id="birthDate" type="date" autocomplete="bday" required></div>
 <button class="primary" id="submitBtn" type="submit">ENVIAR CADASTRO</button>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </form>
 <section class="admin" aria-labelledby="checkTitle">
 <h2 id="checkTitle">Consultar aprovação</h2>
-<p class="note">Depois de enviar seu cadastro, consulte aqui se o ADM já aprovou. Use o mesmo nome, sobrenome e data de nascimento.</p>
+<p class="note">Depois de enviar seu cadastro, consulte aqui se o ADM já aprovou. Use o mesmo nome e sobrenome informados no cadastro.</p>
 <form id="checkForm">
 <div class="field"><label for="checkFirst">Nome</label><input id="checkFirst" type="text" minlength="2" maxlength="40" placeholder="Seu nome" required></div>
 <div class="field"><label for="checkLast">Sobrenome</label><input id="checkLast" type="text" minlength="2" maxlength="60" placeholder="Seu sobrenome" required></div>
-<div class="field"><label for="checkBirthDate">Data de nascimento</label><input id="checkBirthDate" type="date" autocomplete="bday" required></div>
 <button class="primary" id="checkBtn" type="submit">CONSULTAR APROVAÇÃO</button>
 <p class="status" id="checkStatus" role="status" aria-live="polite"></p>
 <div id="peladaAccess" hidden style="text-align:center;margin:12px 0"><a id="peladaLink" href="https://pelada-online2027.vercel.app/" target="_blank" rel="noopener" style="display:block;padding:14px;border-radius:12px;background:#16784d;color:white;font-weight:800;text-decoration:none">ACESSAR LINK DA PELADA</a></div>
@@ -104,16 +102,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 </div>
 <p class="status" id="adminStatus" role="status" aria-live="polite"></p>
 </div></details>
-<p class="note">A data de nascimento é usada apenas para identificar o cadastro e consultar a aprovação. Ela não aparece na lista pública.</p><p class="foot">Os cadastros ficam salvos online. Somente jogadores aprovados aparecem na lista pública.</p>
+<p class="foot">Os cadastros ficam salvos online. Somente jogadores aprovados aparecem na lista pública.</p>
 </main>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const SUPABASE_URL='https://aqbftbwigcinybssvemn.supabase.co';
 const SUPABASE_KEY='sb_publishable_uz_ApQgHnxPx7zIIgrwKnw_pmq-Po2w';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-const form=document.querySelector('#playerForm'),firstName=document.querySelector('#firstName'),lastName=document.querySelector('#lastName'),birthDate=document.querySelector('#birthDate');
+const form=document.querySelector('#playerForm'),firstName=document.querySelector('#firstName'),lastName=document.querySelector('#lastName');
 const submitBtn=document.querySelector('#submitBtn'),statusEl=document.querySelector('#status'),listEl=document.querySelector('#playersList'),countEl=document.querySelector('#count');
-const checkForm=document.querySelector('#checkForm'),checkFirst=document.querySelector('#checkFirst'),checkLast=document.querySelector('#checkLast'),checkBirthDate=document.querySelector('#checkBirthDate'),checkBtn=document.querySelector('#checkBtn'),checkStatus=document.querySelector('#checkStatus'),peladaAccess=document.querySelector('#peladaAccess');
+const checkForm=document.querySelector('#checkForm'),checkFirst=document.querySelector('#checkFirst'),checkLast=document.querySelector('#checkLast'),checkBtn=document.querySelector('#checkBtn'),checkStatus=document.querySelector('#checkStatus'),peladaAccess=document.querySelector('#peladaAccess');
 const adminFirstName=document.querySelector('#adminFirstName'),adminLastName=document.querySelector('#adminLastName'),adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount'),rejectedList=document.querySelector('#rejectedList'),rejectedCount=document.querySelector('#rejectedCount');
 let adminToken=sessionStorage.getItem('registro_admin_token')||'';
 const clean=v=>v.trim().replace(/\s+/g,' ');
@@ -168,16 +166,16 @@ async function loadPending(){
  }catch(e){adminStatus.textContent=e.message||'Falha ao carregar os cadastros.';adminToken='';sessionStorage.removeItem('registro_admin_token');showAdmin();}
 }
 async function decide(id,decision,button){button.disabled=true;try{const result=await callFunction({action:'decide',token:adminToken,id,decision});adminStatus.textContent=result.message;await loadPending();await loadPlayers();}catch(e){adminStatus.textContent=e.message||'Não foi possível atualizar.';button.disabled=false;}}
-form.addEventListener('submit',async e=>{e.preventDefault();const first=clean(firstName.value),last=clean(lastName.value),birth=birthDate.value;if(first.length<2||last.length<2||!birth){statusEl.textContent='Confira nome, sobrenome e data de nascimento.';return;}submitBtn.disabled=true;submitBtn.textContent='ENVIANDO...';statusEl.textContent='';
-try{const result=await callFunction({action:'register',first_name:first,last_name:last,birth_date:birth});form.reset();statusEl.textContent=result.message;firstName.focus();}
+form.addEventListener('submit',async e=>{e.preventDefault();const first=clean(firstName.value),last=clean(lastName.value);if(first.length<2||last.length<2){statusEl.textContent='Confira nome e sobrenome.';return;}submitBtn.disabled=true;submitBtn.textContent='ENVIANDO...';statusEl.textContent='';
+try{const result=await callFunction({action:'register',first_name:first,last_name:last});form.reset();statusEl.textContent=result.message;firstName.focus();}
 catch(e){statusEl.textContent=e.message||'Não foi possível enviar o cadastro.';}
 finally{submitBtn.disabled=false;submitBtn.textContent='ENVIAR CADASTRO';}});
 checkForm.addEventListener('submit',async e=>{
- e.preventDefault();const first=clean(checkFirst.value),last=clean(checkLast.value),birth=checkBirthDate.value;
+ e.preventDefault();const first=clean(checkFirst.value),last=clean(checkLast.value);
  peladaAccess.hidden=true;checkStatus.textContent='';
- if(first.length<2||last.length<2||!birth){checkStatus.textContent='Confira nome, sobrenome e data de nascimento.';return;}
+ if(first.length<2||last.length<2){checkStatus.textContent='Confira nome e sobrenome.';return;}
  checkBtn.disabled=true;checkBtn.textContent='CONSULTANDO...';
- try{const result=await callFunction({action:'check_status',first_name:first,last_name:last,birth_date:birth});if(result.status==='approved'){checkStatus.textContent='Cadastro aprovado! Acesse a lista da pelada pelo botão abaixo.';peladaAccess.hidden=false;}else if(result.status==='pending'||result.status==='rejected'){checkStatus.textContent='';peladaAccess.hidden=true;}else{checkStatus.textContent=result.message||'';}}
+ try{const result=await callFunction({action:'check_status',first_name:first,last_name:last});if(result.status==='approved'){checkStatus.textContent='Cadastro aprovado! Acesse a lista da pelada pelo botão abaixo.';peladaAccess.hidden=false;}else if(result.status==='pending'||result.status==='rejected'){checkStatus.textContent='';peladaAccess.hidden=true;}else{checkStatus.textContent=result.message||'';}}
  catch(e){checkStatus.textContent=e.message||'Não foi possível consultar a aprovação.';}
  finally{checkBtn.disabled=false;checkBtn.textContent='CONSULTAR APROVAÇÃO';}
 });
