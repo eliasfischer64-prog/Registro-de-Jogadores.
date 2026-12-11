@@ -83,6 +83,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 </section>
 <details class="admin"><summary>ÁREA RESTRITA — ADM</summary><div class="admin-box" id="adminBox">
 <div id="adminLogin">
+<div class="field"><label for="adminFirstName">Nome do ADM</label><input id="adminFirstName" type="text" minlength="2" maxlength="40" autocomplete="given-name" placeholder="Digite seu nome"></div>
+<div class="field"><label for="adminLastName">Sobrenome do ADM</label><input id="adminLastName" type="text" minlength="2" maxlength="60" autocomplete="family-name" placeholder="Digite seu sobrenome"></div>
 <div class="field"><label for="adminCode">Código de ADM</label><input id="adminCode" type="password" inputmode="numeric" maxlength="4" placeholder="Digite o código" autocomplete="off"></div>
 <button class="primary" id="loginBtn" type="button">ENTRAR COMO ADM</button>
 </div>
@@ -103,7 +105,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const form=document.querySelector('#playerForm'),firstName=document.querySelector('#firstName'),lastName=document.querySelector('#lastName'),birthDate=document.querySelector('#birthDate');
 const submitBtn=document.querySelector('#submitBtn'),statusEl=document.querySelector('#status'),listEl=document.querySelector('#playersList'),countEl=document.querySelector('#count');
 const checkForm=document.querySelector('#checkForm'),checkFirst=document.querySelector('#checkFirst'),checkLast=document.querySelector('#checkLast'),checkBirthDate=document.querySelector('#checkBirthDate'),checkBtn=document.querySelector('#checkBtn'),checkStatus=document.querySelector('#checkStatus'),peladaAccess=document.querySelector('#peladaAccess');
-const adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount');
+const adminFirstName=document.querySelector('#adminFirstName'),adminLastName=document.querySelector('#adminLastName'),adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount');
 let adminToken=sessionStorage.getItem('registro_admin_token')||'';
 const clean=v=>v.trim().replace(/\s+/g,' ');
 function updateLiveDateTime(){const now=new Date();document.querySelector('#liveTime').textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);document.querySelector('#liveDate').textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(now);}
@@ -157,7 +159,7 @@ checkForm.addEventListener('submit',async e=>{
  catch(e){checkStatus.textContent=e.message||'Não foi possível consultar a aprovação.';}
  finally{checkBtn.disabled=false;checkBtn.textContent='CONSULTAR APROVAÇÃO';}
 });
-loginBtn.addEventListener('click',async()=>{loginBtn.disabled=true;adminStatus.textContent='Verificando...';try{const result=await callFunction({action:'admin_login',code:adminCode.value.trim()});adminToken=result.token;sessionStorage.setItem('registro_admin_token',adminToken);adminCode.value='';showAdmin();adminStatus.textContent='Acesso autorizado. Sessão válida por 4 horas.';await loadPending();}catch(e){adminStatus.textContent=e.message||'Não foi possível entrar.';}finally{loginBtn.disabled=false;}});
+loginBtn.addEventListener('click',async()=>{const first=clean(adminFirstName.value),last=clean(adminLastName.value),code=adminCode.value.trim();if(first.length<2||last.length<2){adminStatus.textContent='Informe o nome e o sobrenome do ADM.';return;}if(!/^\\d{4}$/.test(code)){adminStatus.textContent='Informe o código de ADM com 4 dígitos.';return;}loginBtn.disabled=true;adminStatus.textContent='Verificando...';try{const result=await callFunction({action:'admin_login',code});adminToken=result.token;sessionStorage.setItem('registro_admin_token',adminToken);adminCode.value='';showAdmin();adminStatus.textContent='Acesso autorizado para '+first+' '+last+'. Sessão válida por 4 horas.';await loadPending();}catch(e){adminStatus.textContent=e.message||'Não foi possível entrar.';}finally{loginBtn.disabled=false;}});
 document.querySelector('#logoutBtn').addEventListener('click',async()=>{try{await callFunction({action:'admin_logout',token:adminToken});}catch{}adminToken='';sessionStorage.removeItem('registro_admin_token');showAdmin();pendingList.replaceChildren();adminStatus.textContent='Sessão encerrada.';});
 showAdmin();await loadPlayers();if(adminToken)await loadPending();
 supabase.channel('players-approved-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},loadPlayers).subscribe();
