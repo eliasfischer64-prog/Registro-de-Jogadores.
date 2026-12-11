@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Registro de Jogadores</title>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f7fb;background:radial-gradient(circle at top,#294867,#101827 68%)}main{width:min(100%,620px);margin:5vh auto;padding:clamp(22px,5vw,36px);border:1px solid #40546d;border-radius:22px;background:rgba(16,29,46,.96);box-shadow:0 18px 55px #0006}.ball{text-align:center;font-size:42px}h1{text-align:center;margin:8px 0 6px;font-size:clamp(25px,6vw,34px)}.sub{text-align:center;color:#b9c7d8;margin:0 0 26px}.field{display:grid;gap:8px;margin:16px 0}label{font-weight:650;color:#dce8f5}input{width:100%;padding:14px 15px;border:1px solid #52677f;border-radius:12px;background:#0c1725;color:white;font-size:16px;outline:none}input:focus{border-color:#69b7ff;box-shadow:0 0 0 3px #2788d533}button{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(110deg,#1d8be0,#1766b5);color:white;font-weight:800;font-size:15px;letter-spacing:.3px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.status{min-height:24px;margin:12px 0;text-align:center;color:#b9c7d8}.list-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px;gap:12px}.list-head h2{font-size:18px;margin:0}.count{font-size:13px;color:#b9c7d8}.players{list-style:none;margin:0;padding:0;display:grid;gap:9px}.players li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#17283c;border:1px solid #30465e;border-radius:12px}.players small{color:#9fb2c8;white-space:nowrap}.empty{text-align:center;padding:20px;color:#9fb2c8;border:1px dashed #40546d;border-radius:12px}.foot{text-align:center;color:#8398af;font-size:12px;margin-top:22px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="ball" aria-hidden="true">⚽</div>
+  <h1>Registro de Jogadores</h1>
+  <p class="sub">Cadastro de novos jogadores</p>
+  <form id="playerForm">
+    <div class="field"><label for="firstName">Nome</label><input id="firstName" name="firstName" type="text" minlength="2" maxlength="40" autocomplete="given-name" placeholder="Digite o nome" required></div>
+    <div class="field"><label for="lastName">Sobrenome</label><input id="lastName" name="lastName" type="text" minlength="2" maxlength="60" autocomplete="family-name" placeholder="Digite o sobrenome" required></div>
+    <button id="submitBtn" type="submit">CADASTRAR JOGADOR</button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </form>
+  <section aria-labelledby="listTitle">
+    <div class="list-head"><h2 id="listTitle">Jogadores cadastrados</h2><span class="count" id="count">0 jogadores</span></div>
+    <ul class="players" id="playersList"><li class="empty">Carregando cadastros...</li></ul>
+  </section>
+  <p class="foot">Os registros ficam salvos online e aparecem nos dispositivos que acessarem esta página.</p>
+</main>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  const SUPABASE_URL = 'https://aqbftbwigcinybssvemn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_uz_ApQgHnxPx7zIIgrwKnw_pmq-Po2w';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const form = document.querySelector('#playerForm');
+  const firstName = document.querySelector('#firstName');
+  const lastName = document.querySelector('#lastName');
+  const submitBtn = document.querySelector('#submitBtn');
+  const statusEl = document.querySelector('#status');
+  const listEl = document.querySelector('#playersList');
+  const countEl = document.querySelector('#count');
+  const clean = value => value.trim().replace(/\s+/g, ' ');
+  const escapeText = value => { const span = document.createElement('span'); span.textContent = value; return span.textContent; };
+
+  async function loadPlayers(){
+    const { data, error } = await supabase.from('players').select('id, first_name, last_name, created_at').order('created_at', {ascending:true});
+    if(error){ listEl.innerHTML = '<li class="empty">Não foi possível carregar os cadastros. Atualize a página.</li>'; statusEl.textContent = 'Falha ao conectar ao banco de dados.'; console.error(error); return; }
+    countEl.textContent = `${data.length} ${data.length === 1 ? 'jogador' : 'jogadores'}`;
+    listEl.replaceChildren();
+    if(!data.length){ const li=document.createElement('li'); li.className='empty'; li.textContent='Nenhum jogador cadastrado ainda.'; listEl.append(li); return; }
+    for(const player of data){
+      const li=document.createElement('li');
+      const name=document.createElement('strong'); name.textContent=`${player.first_name} ${player.last_name}`;
+      const date=document.createElement('small'); date.textContent=new Date(player.created_at).toLocaleDateString('pt-BR');
+      li.append(name,date); listEl.append(li);
+    }
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const first=clean(firstName.value), last=clean(lastName.value);
+    if(first.length<2 || last.length<2){ statusEl.textContent='Informe nome e sobrenome (mínimo de 2 letras cada).'; return; }
+    submitBtn.disabled=true; submitBtn.textContent='SALVANDO...'; statusEl.textContent='';
+    const { error } = await supabase.from('players').insert({first_name:first,last_name:last});
+    if(error){ statusEl.textContent='Não foi possível cadastrar. Tente novamente.'; console.error(error); }
+    else { form.reset(); statusEl.textContent='Jogador cadastrado com sucesso!'; await loadPlayers(); firstName.focus(); }
+    submitBtn.disabled=false; submitBtn.textContent='CADASTRAR JOGADOR';
+  });
+  await loadPlayers();
+  supabase.channel('players-live').on('postgres_changes',{event:'*',schema:'public',table:'players'},loadPlayers).subscribe();
+</script>
+</body>
+</html>
