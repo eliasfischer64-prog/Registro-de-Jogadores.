@@ -125,11 +125,11 @@ updateLiveDateTime();setInterval(updateLiveDateTime,1000);
 async function callFunction(payload){const {data,error}=await supabase.functions.invoke('player-registration',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 function showAdmin(){adminLogin.hidden=!!adminToken;adminPanel.hidden=!adminToken;}
 async function loadPlayers(){
- const {data,error}=await supabase.from('players').select('id,first_name,last_name,created_at').eq('status','approved').order('created_at',{ascending:true});
+ const {data,error}=await supabase.from('players').select('id,first_name,last_name,created_at,approved_by').eq('status','approved').order('created_at',{ascending:true});
  if(error){listEl.innerHTML='<li class="empty">Não foi possível carregar. Atualize a página.</li>';return;}
  countEl.textContent=data.length+' '+(data.length===1?'jogador':'jogadores');listEl.replaceChildren();
  if(!data.length){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum jogador aprovado ainda.';listEl.append(li);return;}
- for(const p of data){const li=document.createElement('li'),name=document.createElement('strong'),date=document.createElement('small');const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);date.textContent=new Date(p.created_at).toLocaleDateString('pt-BR');li.append(name,date);listEl.append(li);}
+ for(const p of data){const li=document.createElement('li'),name=document.createElement('strong'),date=document.createElement('small');const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);date.textContent=new Date(p.created_at).toLocaleDateString('pt-BR');const approvedBy=document.createElement('small');approvedBy.textContent=p.approved_by?'Aprovado pelo ADM: '+p.approved_by:'';li.append(name,date);if(p.approved_by)li.append(approvedBy);listEl.append(li);}
 }
 async function loadPending(){
  if(!adminToken)return;
@@ -148,7 +148,7 @@ async function loadPending(){
   date.textContent=new Date(p.created_at).toLocaleString('pt-BR');
   status.textContent=p.status==='approved'?'APROVADO':'PENDENTE';
   status.style.fontWeight='800';status.style.color=p.status==='approved'?'#5fe0a0':'#f4d58a';
-  info.append(name,date,status);actions.className='actions';
+  info.append(name,date,status);if(p.status==='approved'&&p.approved_by){const by=document.createElement('small');by.textContent='Aprovado pelo ADM: '+p.approved_by;info.append(by);}actions.className='actions';
   if(p.status==='pending'){
    for(const choice of [{label:'Aprovar',value:'approved',cls:'approve'},{label:'Reprovar',value:'rejected',cls:'reject'}]){
     const button=document.createElement('button');button.type='button';button.textContent=choice.label;button.className=choice.cls;
