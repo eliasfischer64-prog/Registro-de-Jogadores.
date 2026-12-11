@@ -34,6 +34,13 @@ button:disabled{opacity:.58;cursor:wait}
 .players{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .players li,.pending li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 15px;background:linear-gradient(110deg,#172b42,#122338);border:1px solid #304a65;border-radius:14px;box-shadow:0 5px 14px #0002}
 .players li strong,.pending li strong{font-size:14px}
+.admin-player-name{background:linear-gradient(105deg,#8c969f 0%,#fff 18%,#aeb8c2 34%,#fff 50%,#87939f 68%,#f5f8fb 82%,#8c969f 100%);background-size:220% auto;background-clip:text;-webkit-background-clip:text;color:transparent!important;animation:chromeSweep 3.2s linear infinite;font-weight:950;letter-spacing:.2px}
+.admin-mark{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 7px;border:1px solid #d9ad4b88;border-radius:99px;background:linear-gradient(120deg,#4d3510,#8d6720,#4d3510);color:#ffe39a;font-size:9px;font-weight:950;letter-spacing:.8px;vertical-align:middle;box-shadow:0 0 10px #d9ad4b44;animation:goldPulse 2s ease-in-out infinite}
+.admin-mark .crown{display:inline-block;animation:crownFloat 1.7s ease-in-out infinite}
+@keyframes chromeSweep{to{background-position:220% center}}
+@keyframes goldPulse{0%,100%{box-shadow:0 0 5px #d9ad4b33;filter:brightness(1)}50%{box-shadow:0 0 15px #ffd76a99;filter:brightness(1.25)}}
+@keyframes crownFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-2px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.admin-player-name,.admin-mark,.admin-mark .crown{animation:none!important}}
 .players small,.pending small{display:block;color:#9fb4ca;font-size:11px;margin-top:4px;white-space:nowrap}
 .empty{text-align:center!important;justify-content:center!important;padding:22px!important;color:#a9bdd1!important;border:1px dashed #405b77!important;background:#0b1928!important;border-radius:14px}
 .note{font-size:12px;color:#a9bdd1;line-height:1.65;text-align:center;margin:18px auto;max-width:560px}
@@ -108,6 +115,9 @@ const checkForm=document.querySelector('#checkForm'),checkFirst=document.querySe
 const adminFirstName=document.querySelector('#adminFirstName'),adminLastName=document.querySelector('#adminLastName'),adminCode=document.querySelector('#adminCode'),loginBtn=document.querySelector('#loginBtn'),adminStatus=document.querySelector('#adminStatus'),adminLogin=document.querySelector('#adminLogin'),adminPanel=document.querySelector('#adminPanel'),pendingList=document.querySelector('#pendingList'),pendingCount=document.querySelector('#pendingCount');
 let adminToken=sessionStorage.getItem('registro_admin_token')||'';
 const clean=v=>v.trim().replace(/\s+/g,' ');
+const normalizeName=v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/\\s+/g,' ');
+const ADMINS=new Set(["Marcos Vinicius","Lins Fischer","Carlos Daniel","Anderson Silva","Artur Vitor","Elieser Henrique","João Tenório"].map(normalizeName));
+function decorateAdminName(nameEl,fullName){if(!ADMINS.has(normalizeName(fullName)))return;nameEl.classList.add('admin-player-name');const mark=document.createElement('span');mark.className='admin-mark';mark.setAttribute('aria-label','Administrador');const crown=document.createElement('span');crown.className='crown';crown.textContent='♛';const label=document.createElement('span');label.textContent='ADM';mark.append(crown,label);nameEl.append(mark);}
 function updateLiveDateTime(){const now=new Date();document.querySelector('#liveTime').textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);document.querySelector('#liveDate').textContent=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(now);}
 updateLiveDateTime();setInterval(updateLiveDateTime,1000);
 async function callFunction(payload){const {data,error}=await supabase.functions.invoke('player-registration',{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
@@ -117,7 +127,7 @@ async function loadPlayers(){
  if(error){listEl.innerHTML='<li class="empty">Não foi possível carregar. Atualize a página.</li>';return;}
  countEl.textContent=data.length+' '+(data.length===1?'jogador':'jogadores');listEl.replaceChildren();
  if(!data.length){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum jogador aprovado ainda.';listEl.append(li);return;}
- for(const p of data){const li=document.createElement('li'),name=document.createElement('strong'),date=document.createElement('small');name.textContent=p.first_name+' '+p.last_name;date.textContent=new Date(p.created_at).toLocaleDateString('pt-BR');li.append(name,date);listEl.append(li);}
+ for(const p of data){const li=document.createElement('li'),name=document.createElement('strong'),date=document.createElement('small');const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);date.textContent=new Date(p.created_at).toLocaleDateString('pt-BR');li.append(name,date);listEl.append(li);}
 }
 async function loadPending(){
  if(!adminToken)return;
@@ -129,7 +139,7 @@ async function loadPending(){
  if(!total){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum cadastro registrado.';pendingList.append(li);return;}
  for(const p of result.players){
   const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),status=document.createElement('small'),actions=document.createElement('div');
-  name.textContent=p.first_name+' '+p.last_name;
+  const fullName=p.first_name+' '+p.last_name;name.textContent=fullName;decorateAdminName(name,fullName);
   date.textContent=new Date(p.created_at).toLocaleString('pt-BR');
   status.textContent=p.status==='pending'?'PENDENTE':p.status==='approved'?'APROVADO':'RECUSADO';
   status.style.fontWeight='800';
