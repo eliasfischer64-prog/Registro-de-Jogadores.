@@ -28,7 +28,7 @@
 <button class="primary" id="loginBtn" type="button">ENTRAR COMO ADM</button>
 </div>
 <div id="adminPanel" hidden>
-<div class="list-head"><h2>Cadastros pendentes</h2><span class="count" id="pendingCount">0 pendentes</span></div>
+<div class="list-head"><h2>Todos os cadastros</h2><span class="count" id="pendingCount">0 registros</span></div>
 <ul class="pending" id="pendingList"><li class="empty">Entre para carregar.</li></ul>
 <button class="secondary primary" id="logoutBtn" type="button" style="margin-top:12px">SAIR DO PAINEL ADM</button>
 </div>
@@ -57,12 +57,29 @@ async function loadPlayers(){
 }
 async function loadPending(){
  if(!adminToken)return;
- try{const result=await callFunction({action:'pending',token:adminToken});pendingList.replaceChildren();pendingCount.textContent=result.players.length+' pendentes';
- if(!result.players.length){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum cadastro aguardando aprovação.';pendingList.append(li);return;}
- for(const p of result.players){const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),actions=document.createElement('div');name.textContent=p.first_name+' '+p.last_name;date.textContent=new Date(p.created_at).toLocaleString('pt-BR');info.append(name,date);actions.className='actions';
- for(const choice of [{label:'Aprovar',value:'approved',cls:'approve'},{label:'Recusar',value:'rejected',cls:'reject'}]){const b=document.createElement('button');b.type='button';b.textContent=choice.label;b.className=choice.cls;b.addEventListener('click',()=>decide(p.id,choice.value,b));actions.append(b);}
- li.append(info,actions);pendingList.append(li);}
- }catch(e){adminStatus.textContent=e.message||'Falha ao carregar pendentes.';adminToken='';sessionStorage.removeItem('registro_admin_token');showAdmin();}
+ try{
+ const result=await callFunction({action:'all_records',token:adminToken});
+ pendingList.replaceChildren();
+ const total=result.players.length,pending=result.players.filter(p=>p.status==='pending').length,approved=result.players.filter(p=>p.status==='approved').length,rejected=result.players.filter(p=>p.status==='rejected').length;
+ pendingCount.textContent=total+' registros · '+pending+' pendentes · '+approved+' aprovados · '+rejected+' recusados';
+ if(!total){const li=document.createElement('li');li.className='empty';li.textContent='Nenhum cadastro registrado.';pendingList.append(li);return;}
+ for(const p of result.players){
+  const li=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small'),status=document.createElement('small'),actions=document.createElement('div');
+  name.textContent=p.first_name+' '+p.last_name;
+  date.textContent=new Date(p.created_at).toLocaleString('pt-BR');
+  status.textContent=p.status==='pending'?'PENDENTE':p.status==='approved'?'APROVADO':'RECUSADO';
+  status.style.fontWeight='800';
+  status.style.color=p.status==='approved'?'#5fe0a0':p.status==='rejected'?'#ff8b98':'#f4d58a';
+  info.append(name,date,status);actions.className='actions';
+  if(p.status==='pending'){
+   for(const choice of [{label:'Aprovar',value:'approved',cls:'approve'},{label:'Recusar',value:'rejected',cls:'reject'}]){
+    const button=document.createElement('button');button.type='button';button.textContent=choice.label;button.className=choice.cls;
+    button.addEventListener('click',()=>decide(p.id,choice.value,button));actions.append(button);
+   }
+  }
+  li.append(info,actions);pendingList.append(li);
+ }
+ }catch(e){adminStatus.textContent=e.message||'Falha ao carregar os cadastros.';adminToken='';sessionStorage.removeItem('registro_admin_token');showAdmin();}
 }
 async function decide(id,decision,button){button.disabled=true;try{const result=await callFunction({action:'decide',token:adminToken,id,decision});adminStatus.textContent=result.message;await loadPending();await loadPlayers();}catch(e){adminStatus.textContent=e.message||'Não foi possível atualizar.';button.disabled=false;}}
 form.addEventListener('submit',async e=>{e.preventDefault();const first=clean(firstName.value),last=clean(lastName.value),code=playerCode.value.trim();if(first.length<2||last.length<2||!/^\d{4}$/.test(code)){statusEl.textContent='Confira nome, sobrenome e código de 4 dígitos.';return;}submitBtn.disabled=true;submitBtn.textContent='ENVIANDO...';statusEl.textContent='';
