@@ -1,39 +1,45 @@
-# Chat Anônimo — projeto configurado
+# Registro de Jogadores
 
-Projeto Supabase criado e conectado ao `index.html`.
+Aplicação pública para inscrição e consulta de aprovação de jogadores da pelada.
 
-## Recursos do MVP
-- Entrada por sessão anônima, sem e-mail ou senha.
-- Apelido de 2 a 20 caracteres.
-- Criar conversa privada individual e compartilhar código de convite.
-- Entrar com código de convite; máximo de duas pessoas por sala.
-- Mensagens em tempo real e histórico no banco.
-- Denunciar e bloquear usuários.
-- Mensagens limitadas a 1.000 caracteres.
-- Políticas RLS habilitadas nas tabelas.
+## Acesso público
+- URL pública: https://registro-de-jogadores.vercel.app/
+- Qualquer pessoa com o link pode abrir o formulário, sem conta ou convite.
+- A aplicação é estática: o arquivo principal é `index.html`.
+- O cadastro é enviado à função Supabase `player-registration`.
+- A lista pública mostra somente jogadores aprovados.
+- A área administrativa exige nome autorizado, código e sessão temporária.
 
-## Passo obrigatório antes de testar
-No painel Supabase do projeto **Chat Anônimo**:
-1. Abra Authentication → Sign In / Providers (ou Authentication → Providers).
-2. Ative **Allow anonymous sign-ins / Anonymous Sign-Ins**.
-3. Salve a configuração.
+## Hospedagem na Vercel
+O projeto não precisa de etapa de build nem de diretório de saída separado:
+- Framework Preset: Other
+- Build Command: deixar vazio
+- Output Directory: deixar vazio ou usar `.`
+- Root Directory: `./`
 
-O cliente já está configurado com a Project URL e a chave publicável deste projeto. A chave publicável pode ficar no navegador; nunca substitua por `service_role` ou por uma Secret key.
+Conecte este repositório à Vercel e mantenha a branch de produção como `main`. Cada commit na branch conectada poderá iniciar uma nova implantação automaticamente. O commit no GitHub, sozinho, não comprova que a Vercel concluiu a implantação; confira o estado em Deployments.
 
-## Publicar na Vercel
-1. Baixe e extraia o ZIP.
-2. Entre na Vercel e crie um projeto novo (ou use um projeto separado para este chat).
-3. Envie a pasta `chat-anonimo` ou conecte um repositório com estes arquivos.
-4. Para um site estático simples, deixe Build Command vazio e Output Directory como `.` se a Vercel solicitar.
-5. Abra o endereço publicado e teste criando uma sala e entrando com o código em outro navegador/dispositivo.
+## Banco de dados Supabase
+- Projeto: `aqbftbwigcinybssvemn`
+- URL: `https://aqbftbwigcinybssvemn.supabase.co`
+- Tabela de jogadores: `public.players`
+- Função Edge: `player-registration`
 
-## Limitações e segurança
-- Sessões anônimas não usam e-mail, mas não são recuperáveis se a pessoa limpar os dados do navegador ou trocar de dispositivo. Portanto, não prometa anonimato absoluto.
-- As mensagens ficam armazenadas no banco; não há criptografia ponta a ponta.
-- Denúncias são gravadas, mas ainda não existe painel administrativo para analisá-las. Não anuncie que denúncias são monitoradas.
-- Antes de divulgar amplamente, acrescente CAPTCHA/limites antiabuso e um fluxo de moderação. Compartilhe o código de convite somente com a pessoa pretendida.
-- Não compartilhe nome completo, telefone, endereço, escola, localização, fotos ou outros dados pessoais.
+A chave publicável usada no navegador é própria para aplicações públicas. Nunca coloque `service_role`, chave secreta ou senha do banco no HTML, no GitHub ou em variáveis públicas da Vercel. A função Edge usa os segredos do lado do servidor.
 
-## Estrutura
-- `index.html`: interface web.
-- `supabase/schema.sql`: tabelas, funções, políticas RLS e publicação Realtime.
+## Regras de acesso
+- Visitantes podem enviar inscrições pela função Edge.
+- Visitantes podem consultar apenas os registros aprovados na lista pública.
+- A leitura pública da tabela `players` é limitada por RLS ao status `approved`.
+- Inserção e decisões administrativas não são liberadas diretamente para o navegador.
+- Aprovar/reprovar e visualizar todos os cadastros exige sessão administrativa validada pela função Edge.
+
+## Teste após publicar
+1. Abra a URL pública em dois dispositivos ou navegadores.
+2. Envie um cadastro de teste em um deles.
+3. Entre na área ADM para analisar o cadastro.
+4. Após aprovar, confirme que ele aparece na lista pública do outro dispositivo.
+5. Confirme também que um visitante sem sessão ADM não consegue abrir o painel administrativo.
+
+## Observação
+O banco Supabase já possui a tabela `players`, RLS habilitado e a função `player-registration` ativa. A Vercel hospeda a interface; o Supabase armazena e processa os dados. São serviços separados e ambos precisam estar disponíveis.
